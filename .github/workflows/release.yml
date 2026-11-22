@@ -1,0 +1,42 @@
+name: Release
+
+# Push a tag like v2.0.0 to publish a signed offline copy. The zip gets a build provenance
+# attestation (Sigstore), so anyone can check it was built by this workflow from this repository:
+#   gh attestation verify lambdagrader-v2.0.0.zip --repo Multi-Volt/LambdaGrader
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    uses: ./.github/workflows/tests.yml
+
+  release:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the offline zip
+        run: |
+          name="lambdagrader-${GITHUB_REF_NAME}"
+          mkdir -p "dist/$name"
+          cp -r index.html LICENSE README.md css js vendor samples assets "dist/$name/"
+          (cd "dist/$name" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+          (cd dist && TZ=UTC find "$name" -exec touch -d "@${SOURCE_DATE_EPOCH:-$(git log -1 --format=%ct)}" {} + && zip -X -r -q "$name.zip" "$name")
+          (cd dist && sha256sum "$name.zip" > "$name.zip.sha256")
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*.zip
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/*.zip dist/*.zip.sha256 --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes --verify-tag

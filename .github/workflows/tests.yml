@@ -1,0 +1,53 @@
+name: Tests
+
+# Runs on every pull request and branch push. The Pages and release workflows call it too,
+# so nothing is published unless every test passes.
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.suite }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: unit
+            run: python tests/run_unit.py
+          - suite: security
+            run: VERIFY_UPSTREAM=1 python tests/security.py
+          - suite: e2e-40
+            run: python tests/e2e.py
+          - suite: e2e-120
+            run: NQ=120 python tests/e2e.py
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: tests/requirements.txt
+      - name: Install test tools
+        run: |
+          pip install -r tests/requirements.txt
+          python -m playwright install --with-deps chromium
+      - name: Run
+        run: ${{ matrix.run }}
+      - name: Keep screenshots and scans when a test fails
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-output-${{ matrix.suite }}
+          path: tests/out/
+          retention-days: 7

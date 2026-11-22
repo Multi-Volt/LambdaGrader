@@ -136,7 +136,7 @@
    * totalPoints (optional): grade out of this many points instead of the key's total, so points
    * above it are extra credit (a score can pass 100%).
    */
-  function scoreAnswers(answers, key, numQuestions, multiScoring, totalPoints) {
+  function scoreAnswers(answers, key, numQuestions, multiScoring, totalPoints, hand) {
     let score = 0, possible = 0, correct = 0;
     const perQ = [];
     for (let q = 0; q < numQuestions; q++) {
@@ -148,15 +148,26 @@
       score += credit * item.points;
       if (credit === 1) correct++;
     }
-    score = Math.round(score * 100) / 100;
+    const mc = Math.round(score * 100) / 100;
+    // hand: {points, possible} for written answers graded by the teacher.
+    const handScore = hand && Number.isFinite(hand.points) ? hand.points : 0;
+    const handPossible = hand && hand.possible > 0 ? hand.possible : 0;
+    score = Math.round((mc + handScore) * 100) / 100;
+    possible += handPossible;
     if (totalPoints > 0) possible = totalPoints;
-    return { score, possible, correct, perQ, percent: possible ? (100 * score) / possible : 0 };
+    return { score, mc, hand: handScore, possible, correct, perQ, percent: possible ? (100 * score) / possible : 0 };
   }
 
   // ---------- CSV ----------
 
+  /**
+   * Spreadsheets run a cell that starts with = + - @ as a formula. A student name like
+   * "=HYPERLINK(...)" could then leak data when the CSV is opened, so such text gets a
+   * leading apostrophe. Plain numbers like -2 are left alone.
+   */
   function csvCell(v) {
-    const s = v == null ? '' : String(v);
+    let s = v == null ? '' : String(v);
+    if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s) && !/^[-+]?\d+(\.\d+)?$/.test(s)) s = "'" + s;
     return /[",\r\n]/.test(s) || /^\s|\s$/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   }
 

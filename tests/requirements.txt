@@ -1,0 +1,4 @@
+playwright==1.65.2
+pymupdf==2.1
+pillow==13.0.0
+numpy==2.5.5

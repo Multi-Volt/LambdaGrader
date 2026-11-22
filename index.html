@@ -4,8 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy"
-        content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; worker-src 'self' blob:; frame-src blob:; object-src blob:; connect-src 'self' blob: data:; font-src 'self' data:; base-uri 'none'">
+        content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; worker-src 'self' blob:; frame-src blob:; object-src blob:; connect-src 'self' blob:; font-src 'self'; form-action 'none'; base-uri 'none'">
   <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light dark">
   <title>LambdaGrader</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -15,7 +16,7 @@
       <span class="logo" aria-hidden="true">λ</span>
       <div>
         <h1>LambdaGrader</h1>
-        <p class="tag">Bubble-sheet grading that never leaves your browser</p>
+        <p class="tag">Grades paper bubble sheets on this computer. Nothing is uploaded.</p>
       </div>
     </div>
     <label class="exam-picker">Exam
@@ -24,12 +25,12 @@
   </header>
 
   <nav class="tabs" role="tablist">
-    <button role="tab" data-tab="exam" aria-selected="true">1 · Exam</button>
-    <button role="tab" data-tab="roster">2 · Students</button>
-    <button role="tab" data-tab="key">3 · Answer key</button>
-    <button role="tab" data-tab="sheets">4 · Bubble sheets</button>
-    <button role="tab" data-tab="scan">5 · Scan &amp; grade</button>
-    <button role="tab" data-tab="results">6 · Results</button>
+    <button role="tab" data-tab="exam" aria-selected="true"><span class="step">1</span>Exam</button>
+    <button role="tab" data-tab="roster"><span class="step">2</span>Students</button>
+    <button role="tab" data-tab="key"><span class="step">3</span>Answer key</button>
+    <button role="tab" data-tab="sheets"><span class="step">4</span>Bubble sheets</button>
+    <button role="tab" data-tab="scan"><span class="step">5</span>Scan and grade</button>
+    <button role="tab" data-tab="results"><span class="step">6</span>Results</button>
   </nav>
 
   <main>
@@ -41,22 +42,22 @@
           <label>Exam name
             <input id="exName" type="text" maxlength="120">
           </label>
-          <label>Title (printed on the sheet)
+          <label>Title printed on the sheet
             <span class="colored"><input id="exTitle" type="text" maxlength="120"><input id="exTitleColor" type="color" value="#000000" title="Text color" aria-label="Text color"><input id="exTitleSize" class="size" type="number" min="6" max="72" step="0.5" placeholder="20" title="Font size (pt)" aria-label="Font size in points"></span>
           </label>
-          <label>Subtitle (optional, under the title)
-            <span class="colored"><input id="exSubtitle" type="text" maxlength="160" placeholder="e.g. Use this sheet to answer ONLY the multiple-choice questions."><input id="exSubtitleColor" type="color" value="#000000" title="Text color" aria-label="Text color"><input id="exSubtitleSize" class="size" type="number" min="6" max="72" step="0.5" placeholder="11" title="Font size (pt)" aria-label="Font size in points"></span>
+          <label>Subtitle under the title (optional)
+            <span class="colored"><input id="exSubtitle" type="text" maxlength="160" placeholder="Use this sheet for the multiple-choice part only"><input id="exSubtitleColor" type="color" value="#000000" title="Text color" aria-label="Text color"><input id="exSubtitleSize" class="size" type="number" min="6" max="72" step="0.5" placeholder="11" title="Font size (pt)" aria-label="Font size in points"></span>
           </label>
-          <p class="hint">Each text has a color and a font size in points (blank = default; long text wraps or shrinks to fit). To color just part of a text, write <code>{red|word}</code> or <code>{#1a56db|word}</code> (red, orange, green, blue, purple, gray, or a hex code).</p>
+          <p class="hint">Each text has a color and a size in points. Leave the size blank for the default. Long text wraps or shrinks to fit. To color part of a text, write <code>{red|word}</code> or <code>{#1a56db|word}</code>. Named colors are red, orange, green, blue, purple and gray.</p>
           <div class="row">
-            <label>Class name (optional, top left)
-              <span class="colored"><input id="exClass" type="text" maxlength="24" placeholder="e.g. ECE 2300"><input id="exClassColor" type="color" value="#000000" title="Text color" aria-label="Text color"><input id="exClassSize" class="size" type="number" min="6" max="40" step="0.5" placeholder="10" title="Font size (pt)" aria-label="Font size in points"></span>
+            <label>Class name, top left
+              <span class="colored"><input id="exClass" type="text" maxlength="24" placeholder="ECE 2300"><input id="exClassColor" type="color" value="#000000" title="Text color" aria-label="Text color"><input id="exClassSize" class="size" type="number" min="6" max="40" step="0.5" placeholder="10" title="Font size (pt)" aria-label="Font size in points"></span>
             </label>
-            <label>Header text (optional, top right)
-              <span class="colored"><input id="exHeaderRight" type="text" maxlength="48" placeholder="e.g. Midterm Exam 1"><input id="exHeaderRightColor" type="color" value="#000000" title="Text color" aria-label="Text color"><input id="exHeaderRightSize" class="size" type="number" min="6" max="40" step="0.5" placeholder="10" title="Font size (pt)" aria-label="Font size in points"></span>
+            <label>Header text, top right
+              <span class="colored"><input id="exHeaderRight" type="text" maxlength="48" placeholder="Midterm 1"><input id="exHeaderRightColor" type="color" value="#000000" title="Text color" aria-label="Text color"><input id="exHeaderRightSize" class="size" type="number" min="6" max="40" step="0.5" placeholder="10" title="Font size (pt)" aria-label="Font size in points"></span>
             </label>
-            <label>Page number (optional, bottom right)
-              <span class="colored"><input id="exPageNum" type="text" maxlength="8" placeholder="e.g. 3"><input id="exPageNumColor" type="color" value="#000000" title="Text color" aria-label="Text color"><input id="exPageNumSize" class="size" type="number" min="6" max="40" step="0.5" placeholder="10" title="Font size (pt)" aria-label="Font size in points"></span>
+            <label>Page number, bottom right
+              <span class="colored"><input id="exPageNum" type="text" maxlength="8" placeholder="3"><input id="exPageNumColor" type="color" value="#000000" title="Text color" aria-label="Text color"><input id="exPageNumSize" class="size" type="number" min="6" max="40" step="0.5" placeholder="10" title="Font size (pt)" aria-label="Font size in points"></span>
             </label>
           </div>
           <div class="row">
@@ -76,20 +77,25 @@
               </select>
             </label>
           </div>
-          <label>Different choices for some questions (optional)
-            <input id="exChoiceSpec" type="text" maxlength="120" placeholder="e.g. 11-15:5, 20:3 (others use the choices above)">
+          <label>Different choice counts for some questions (optional)
+            <input id="exChoiceSpec" type="text" maxlength="120" placeholder="11-15:5, 20:3">
           </label>
           <label class="check"><input id="exLogo" type="checkbox"> Print the LambdaGrader logo at the bottom of the sheet</label>
           <label>Select-all-that-apply questions
             <select id="exMulti">
-              <option value="exact">All or nothing: must mark exactly the right bubbles</option>
-              <option value="partial">Partial credit: (right marks - wrong marks) / right answers</option>
+              <option value="exact">All or nothing: the marked set must match the key</option>
+              <option value="partial">Partial credit: (right marks − wrong marks) ÷ right answers</option>
             </select>
           </label>
-          <label>Total points (optional)
-            <input id="exTotal" type="number" min="0" step="any" placeholder="Blank = the answer key's total">
-          </label>
-          <p class="hint">Scores are out of this number. If the answer key adds up to more, the extra points are extra credit, so a score can go over 100%.</p>
+          <div class="row">
+            <label>Written-answer points (optional)
+              <input id="exHand" type="number" min="0" step="any" placeholder="0">
+            </label>
+            <label>Total points (optional)
+              <input id="exTotal" type="number" min="0" step="any" placeholder="Key total">
+            </label>
+          </div>
+          <p class="hint">Written-answer points are for questions you grade by hand. Type each student's points in the review screen, and they are added to the bubble score. Total points sets what scores are out of. Points above it count as extra credit.</p>
           <p id="exCapacity" class="hint"></p>
           <p id="exErrors" class="error"></p>
           <div class="btns">
@@ -102,20 +108,27 @@
         <div class="card">
           <h2>How it works</h2>
           <ol class="steps">
-            <li><b>Students:</b> import or type your roster of name.# IDs (up to 400).</li>
-            <li><b>Answer key:</b> type the key as plain text, e.g. <code>1. B</code>, or <code>2. ACD</code> for select all that apply.</li>
-            <li><b>Bubble sheets:</b> print blank sheets, or personalised sheets with each student's name and name.# pre-filled.</li>
-            <li><b>Scan &amp; grade:</b> scan the completed sheets to a PDF (150 dpi or better) and drop it in.</li>
-            <li><b>Results:</b> review flagged sheets, then download the CSV.</li>
+            <li>Import or type your roster of name.# IDs, up to 400 students.</li>
+            <li>Type the answer key as plain text, like <code>1. B</code>, or <code>2. ACD</code> for select all that apply.</li>
+            <li>Print blank sheets, or personalised sheets with each student's name and name.# filled in.</li>
+            <li>Scan the completed sheets to a PDF at 200 dpi or more and drop it in.</li>
+            <li>Check the flagged sheets, fix or rescan single ones, then download the CSV.</li>
           </ol>
-          <p class="privacy">🔒 Everything (roster, keys, scans, scores) stays on this computer, in this browser.
-            No data is uploaded anywhere. Use <b>Backup</b> to move your data to another browser.</p>
+          <p class="note">The roster, keys, scans and scores stay in this browser on this computer. The page blocks every connection to other sites. <a href="https://github.com/Multi-Volt/LambdaGrader#security-review" rel="noopener noreferrer" target="_blank">Read the security review</a></p>
           <h3>Data</h3>
           <div class="btns">
-            <button id="dataExport">Backup all data (.json)</button>
+            <button id="dataExport">Back up all data</button>
             <label class="button">Restore backup<input id="dataImport" type="file" accept=".json,application/json" hidden></label>
             <button id="dataWipe" class="danger">Erase everything</button>
           </div>
+          <label>Scan images
+            <select id="keepScans">
+              <option value="stored">Keep in this browser until I delete them</option>
+              <option value="session">Keep only until this tab closes</option>
+            </select>
+          </label>
+          <p class="hint">Stored images let you review and re-read a sheet later. They show student handwriting, so use the session setting on a shared computer.</p>
+          <div class="btns"><button id="scansWipe">Delete stored scan images</button></div>
           <p id="storageInfo" class="hint"></p>
         </div>
       </div>
@@ -126,8 +139,8 @@
       <div class="grid2 wide-left">
         <div class="card">
           <div class="card-head">
-            <h2>Students <span id="rosterCount" class="pill"></span></h2>
-            <input id="rosterFilter" type="search" placeholder="Filter…">
+            <h2>Students <span id="rosterCount" class="count"></span></h2>
+            <input id="rosterFilter" type="search" placeholder="Filter" aria-label="Filter students">
           </div>
           <p id="rosterWarn" class="warn"></p>
           <div class="table-wrap tall">
@@ -137,23 +150,22 @@
             </table>
           </div>
           <form id="rosterAdd" class="row add-row">
-            <input name="id" placeholder="Name.# (smith.12)" autocomplete="off">
-            <input name="name" placeholder="Name" required>
-            <input name="section" placeholder="Section (optional)">
+            <input name="id" placeholder="Name.# (smith.12)" autocomplete="off" aria-label="Name.#">
+            <input name="name" placeholder="Name" required aria-label="Name">
+            <input name="section" placeholder="Section (optional)" aria-label="Section">
             <button type="submit">Add</button>
           </form>
         </div>
         <div class="card">
           <h2>Import</h2>
-          <p class="hint">Paste from a spreadsheet or load a CSV. Columns: <code>name.#, name, section</code>.
-            A header row with <i>name.#</i> (or <i>username</i>, <i>email</i>, <i>id</i>), <i>name</i> (or <i>first</i> / <i>last</i>) and <i>section</i> is recognised.
+          <p class="hint">Paste from a spreadsheet or load a CSV with the columns <code>name.#, name, section</code>.
+            A header row with <code>name.#</code> (or <code>username</code>, <code>email</code>, <code>id</code>), <code>name</code> (or <code>first</code> and <code>last</code>) and <code>section</code> is recognised.
             Emails like <code>smith.12@school.edu</code> are trimmed to <code>smith.12</code>.</p>
-          <p class="hint">Numbers after the dot can repeat (<code>smith.12</code> and <code>jones.12</code>). Personalised sheets carry a hidden
-            code that always matches the exact student. On blank sheets you pick between students who share a number when reviewing.</p>
-          <textarea id="rosterPaste" rows="8" placeholder="lovelace.12, Ada Lovelace, Period 2&#10;turing.12, Alan Turing, Period 2"></textarea>
+          <p class="hint">Numbers after the dot can repeat, as in <code>smith.12</code> and <code>jones.12</code>. Personalised sheets carry a code that matches the exact student. On blank sheets you pick between students who share a number when reviewing.</p>
+          <textarea id="rosterPaste" rows="8" placeholder="lovelace.12, Ada Lovelace, Period 2&#10;turing.12, Alan Turing, Period 2" aria-label="Paste roster"></textarea>
           <div class="btns">
             <button id="rosterImportPaste">Add pasted rows</button>
-            <label class="button">Load CSV…<input id="rosterFile" type="file" accept=".csv,.txt,text/csv" hidden></label>
+            <label class="button">Load CSV<input id="rosterFile" type="file" accept=".csv,.txt,text/csv" hidden></label>
           </div>
           <label class="check"><input id="rosterReplace" type="checkbox"> Replace the current roster instead of adding</label>
           <h3>Tools</h3>
@@ -161,7 +173,7 @@
             <button id="rosterExport">Download roster CSV</button>
             <button id="rosterClear" class="danger">Clear roster</button>
           </div>
-          <p class="hint">The roster is shared by all exams. After printing personalised sheets, edit students rather than deleting and re-adding them, so their printed code still matches.</p>
+          <p class="hint">All exams share the roster. After printing personalised sheets, edit students instead of deleting and re-adding them, so the printed code still matches.</p>
         </div>
       </div>
     </section>
@@ -171,10 +183,10 @@
       <div class="grid2">
         <div class="card">
           <h2>Answer key</h2>
-          <textarea id="keyText" rows="20" spellcheck="false" class="mono"></textarea>
+          <textarea id="keyText" rows="20" spellcheck="false" class="mono" aria-label="Answer key"></textarea>
           <div class="btns">
             <button id="keyTemplate">Insert numbered template</button>
-            <label class="button">Load .txt…<input id="keyFile" type="file" accept=".txt,text/plain" hidden></label>
+            <label class="button">Load .txt<input id="keyFile" type="file" accept=".txt,text/plain" hidden></label>
             <button id="keyDownload">Download key</button>
           </div>
           <details class="hint">
@@ -190,16 +202,13 @@
 9 -             dropped: not scored
 # comments start with a hash
 
-ABCDA DCBAB     or just letters in order;
+ABCDA DCBAB     or just letters in order
 [ACD] B [A/C]   [..] groups, * and - work here too</pre>
-            <p>Partial credit for select-all questions is set on the Exam tab
-              (or per question with <code>partial</code> / <code>exact</code>). Enter the key <b>before</b> scanning so
-              extra marks on select-all questions aren't treated as mistakes. If you add it later, use
-              "Re-read this session's sheets".</p>
+            <p>Set partial credit for select-all questions on the Exam tab, or per question with <code>partial</code> or <code>exact</code>. Enter the key before scanning, so extra marks on select-all questions are kept. If you add it later, use Re-read on the Results tab.</p>
           </details>
         </div>
         <div class="card">
-          <h2>Preview <span id="keySummary" class="pill"></span></h2>
+          <h2>Preview <span id="keySummary" class="count"></span></h2>
           <p id="keyErrors" class="error"></p>
           <p id="keyWarnings" class="warn"></p>
           <div id="keyGrid" class="key-grid"></div>
@@ -213,9 +222,9 @@ ABCDA DCBAB     or just letters in order;
         <div class="card">
           <h2>Generate bubble sheets</h2>
           <fieldset>
-            <label class="check"><input type="radio" name="sheetMode" value="blank" checked> Blank sheets: students write their name.# and bubble its number</label>
+            <label class="check"><input type="radio" name="sheetMode" value="blank" checked> Blank sheets. Students write their name.# and bubble its number.</label>
             <label class="indent">Copies <input id="sheetCopies" type="number" min="1" max="500" value="30"></label>
-            <label class="check"><input type="radio" name="sheetMode" value="roster"> Personalised: one sheet per student, with name and name.# pre-filled</label>
+            <label class="check"><input type="radio" name="sheetMode" value="roster"> Personalised. One sheet per student, with name and name.# filled in.</label>
             <label class="indent">Section
               <select id="sheetSection"><option value="">All students</option></select>
             </label>
@@ -229,16 +238,16 @@ ABCDA DCBAB     or just letters in order;
           <div class="notes">
             <h3>Printing tips</h3>
             <ul>
-              <li>Print at 100% or "fit to page". Both work; the corner squares handle scaling.</li>
-              <li>Don't change the exam settings after printing. The sheet records its own layout in the small squares along the top edge, so mismatches are detected.</li>
-              <li>Single-sided only. Scan in grayscale or colour; 200–300 dpi is ideal.</li>
+              <li>Print at 100% or fit to page. The corner squares correct for scaling.</li>
+              <li>The sheet records its layout in the small squares along the top edge, so a sheet printed with other settings is detected.</li>
+              <li>Print single-sided. Scan in grayscale or color at 200 to 300 dpi.</li>
             </ul>
           </div>
         </div>
         <div class="card preview-card">
           <h2>Preview</h2>
           <iframe id="sheetPreview" title="Bubble sheet preview"></iframe>
-          <p id="sheetPreviewEmpty" class="hint">Generate to see a preview.</p>
+          <p id="sheetPreviewEmpty" class="hint">Generate a PDF to see it here.</p>
         </div>
       </div>
     </section>
@@ -246,32 +255,35 @@ ABCDA DCBAB     or just letters in order;
     <!-- ================= SCAN ================= -->
     <section id="tab-scan" class="panel" role="tabpanel" hidden>
       <div class="card">
-        <h2>Scan &amp; grade</h2>
+        <h2>Scan and grade</h2>
+        <div id="rescanBar" class="banner" hidden>
+          <span id="rescanText"></span>
+          <button id="rescanCancel" type="button">Cancel rescan</button>
+        </div>
         <label id="dropZone" class="drop">
           <input id="scanFiles" type="file" accept="application/pdf,image/*" multiple hidden>
           <strong>Drop scanned PDFs or photos here</strong>
-          <span>or click to choose files · multi-page PDFs are split automatically</span>
+          <span>or click to choose files. Each page of a PDF is read as one sheet.</span>
         </label>
         <div class="row scan-opts">
           <label>Mark sensitivity
             <select id="thresholdMode">
-              <option value="auto">Automatic (recommended)</option>
-              <option value="0.30">High: catches light pencil</option>
+              <option value="auto">Automatic</option>
+              <option value="0.30">High, catches light pencil</option>
               <option value="0.45">Medium</option>
-              <option value="0.60">Low: ignores smudges</option>
+              <option value="0.60">Low, ignores smudges</option>
             </select>
           </label>
-          <button id="rereadAll" title="Apply the sensitivity to all sheets scanned this session">Re-read this session's sheets</button>
-          <span id="scanStatus" class="hint"></span>
+          <label class="check"><input id="replaceDup" type="checkbox"> When a new sheet matches a student who already has one, replace the older sheet</label>
         </div>
         <progress id="scanProgress" max="1" value="0" hidden></progress>
+        <p id="scanStatus" class="hint" role="status"></p>
         <div class="table-wrap">
           <table id="scanTable" class="data">
-            <thead><tr><th>Source</th><th>Name.#</th><th>Name</th><th>Score</th><th>Status</th><th></th></tr></thead>
+            <thead><tr><th>Source</th><th>Name.#</th><th>Name</th><th class="num">Score</th><th>Status</th><th></th></tr></thead>
             <tbody></tbody>
           </table>
         </div>
-        <p class="hint">Scanned images are kept only until you close this tab (for review). The answers and scores are saved.</p>
       </div>
     </section>
 
@@ -282,23 +294,45 @@ ABCDA DCBAB     or just letters in order;
           <h2>Results</h2>
           <div class="btns">
             <button id="csvResults" class="primary">Download results CSV</button>
-            <button id="csvGradebook">Gradebook CSV (full roster)</button>
+            <button id="csvGradebook">Gradebook CSV</button>
             <button id="csvItems">Item analysis CSV</button>
           </div>
         </div>
-        <div id="stats" class="stats"></div>
+        <div class="overview">
+          <div id="stats" class="stats"></div>
+          <figure id="histogram" class="histogram" hidden></figure>
+        </div>
         <p id="resultsWarn" class="warn"></p>
+        <div class="toolbar">
+          <input id="resultsSearch" type="search" placeholder="Search name, name.#, section or file" aria-label="Search results">
+          <div class="segmented" role="group" aria-label="Show">
+            <button type="button" data-filter="all" aria-pressed="true">All <span class="n" data-count="all"></span></button>
+            <button type="button" data-filter="check" aria-pressed="false">To check <span class="n" data-count="check"></span></button>
+            <button type="button" data-filter="held" aria-pressed="false">Flagged by you <span class="n" data-count="held"></span></button>
+            <button type="button" data-filter="unmatched" aria-pressed="false">No student <span class="n" data-count="unmatched"></span></button>
+          </div>
+        </div>
+        <div id="bulkBar" class="bulk" hidden>
+          <span id="bulkCount"></span>
+          <button type="button" data-bulk="flag">Flag</button>
+          <button type="button" data-bulk="unflag">Clear flag</button>
+          <button type="button" data-bulk="reread">Re-read</button>
+          <button type="button" data-bulk="rescan">Rescan</button>
+          <button type="button" data-bulk="delete" class="danger">Delete</button>
+          <button type="button" data-bulk="none" class="quiet">Clear selection</button>
+        </div>
         <div class="table-wrap tall">
           <table id="resultsTable" class="data">
             <thead><tr>
+              <th class="sel"><input id="selAll" type="checkbox" aria-label="Select all shown"></th>
               <th data-sort="id">Name.#</th><th data-sort="name">Name</th><th data-sort="section">Section</th>
-              <th data-sort="score">Score</th><th data-sort="percent">%</th><th>Flags</th><th>Source</th><th></th>
+              <th data-sort="score" class="num">Score</th><th data-sort="percent" class="num">%</th><th data-sort="status">Status</th><th data-sort="source">Source</th><th></th>
             </tr></thead>
             <tbody></tbody>
           </table>
         </div>
         <details id="missingBox">
-          <summary>Students with no scanned sheet <span id="missingCount" class="pill"></span></summary>
+          <summary>Students with no scanned sheet <span id="missingCount" class="count"></span></summary>
           <p id="missingList" class="missing"></p>
         </details>
         <details>
@@ -311,43 +345,69 @@ ABCDA DCBAB     or just letters in order;
   </main>
 
   <!-- ================= REVIEW DIALOG ================= -->
-  <dialog id="review">
+  <dialog id="review" aria-labelledby="rvTitle">
     <form method="dialog" class="review-inner">
       <div class="review-head">
         <h2 id="rvTitle">Review</h2>
-        <button value="close" aria-label="Close">✕</button>
+        <span id="rvPos" class="count"></span>
+        <button value="close" class="quiet" aria-label="Close">Close</button>
       </div>
       <div class="review-body">
-        <div class="review-canvas-wrap"><canvas id="rvCanvas"></canvas><p id="rvNoImage" class="hint" hidden>The scan image is no longer in memory (it is only kept for the session it was scanned in). You can still edit the answers below.</p></div>
+        <div class="review-canvas-wrap"><canvas id="rvCanvas"></canvas><p id="rvNoImage" class="hint" hidden>No scan image is stored for this sheet. You can still edit the answers, or rescan it.</p></div>
         <div class="review-side">
-          <div class="row rv-read">
+          <section class="rv-block">
             <label>Name.# number read <input id="rvNum" inputmode="numeric" autocomplete="off"></label>
-          </div>
-          <p id="rvName" class="rv-name"></p>
-          <label>Assign student <input id="rvSearch" type="search" placeholder="Search name, name.# or section" autocomplete="off"></label>
-          <div id="rvPick" class="rv-pick" role="listbox" aria-label="Students"></div>
-          <p id="rvScore" class="rv-score"></p>
-          <p class="hint">Click a bubble on the image, or below, to toggle it. Filled = read as marked (green if right), green ring = key, red ring = wrong, orange dot = check this question. A + after the number means select all that apply.</p>
-          <div id="rvAnswers" class="rv-answers"></div>
-          <ul id="rvFlags" class="rv-flags"></ul>
+            <p id="rvName" class="rv-name"></p>
+            <label>Assign student <input id="rvSearch" type="search" placeholder="Search name, name.# or section" autocomplete="off"></label>
+            <div id="rvPick" class="rv-pick" role="listbox" aria-label="Students"></div>
+          </section>
+          <section class="rv-block">
+            <p id="rvScore" class="rv-score"></p>
+            <label id="rvHandWrap" hidden>Written-answer points <input id="rvHand" type="number" step="any" inputmode="decimal"></label>
+            <p class="hint">Click a bubble on the image or below to toggle it. Filled means read as marked, a green ring is the key, a red ring is a wrong mark, and an amber dot means check this question. A + after the number marks select all that apply.</p>
+            <div id="rvAnswers" class="rv-answers"></div>
+            <ul id="rvFlags" class="rv-flags"></ul>
+          </section>
+          <section class="rv-block">
+            <label class="check"><input id="rvHold" type="checkbox"> Flag this sheet for follow-up</label>
+            <input id="rvHoldNote" type="text" maxlength="300" placeholder="Note, like: ask about question 12" aria-label="Flag note">
+          </section>
           <div class="btns">
-            <button type="button" id="rvUseAsKey">Use this sheet as the answer key</button>
+            <button type="button" id="rvReread">Re-read</button>
+            <button type="button" id="rvRescan">Rescan</button>
+            <button type="button" id="rvUseAsKey">Use as answer key</button>
             <button type="button" id="rvDelete" class="danger">Delete sheet</button>
           </div>
-          <div class="btns">
-            <button type="button" id="rvPrev">← Previous</button>
-            <button type="button" id="rvNext">Next →</button>
-            <button type="button" id="rvNextFlag">Next flagged ⚑</button>
+          <div class="btns nav">
+            <button type="button" id="rvPrev">Previous <kbd>←</kbd></button>
+            <button type="button" id="rvNext">Next <kbd>→</kbd></button>
+            <button type="button" id="rvNextFlag">Next to check <kbd>N</kbd></button>
           </div>
         </div>
       </div>
     </form>
   </dialog>
 
-  <div id="toast" role="status" aria-live="polite"></div>
+  <!-- ================= PASSPHRASE DIALOG ================= -->
+  <dialog id="passDlg" aria-labelledby="passTitle">
+    <form method="dialog" class="pass-inner">
+      <h2 id="passTitle"></h2>
+      <p id="passText" class="hint"></p>
+      <label>Passphrase <input id="passOne" type="password" autocomplete="new-password"></label>
+      <label id="passTwoWrap">Repeat passphrase <input id="passTwo" type="password" autocomplete="new-password"></label>
+      <p id="passErr" class="error"></p>
+      <div class="btns end">
+        <button value="cancel" class="quiet" formnovalidate>Cancel</button>
+        <button id="passPlain" value="plain" hidden>Save without a passphrase</button>
+        <button id="passOk" value="ok" class="primary">Continue</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" role="status" aria-live="polite"><span id="toastText"></span><button id="toastAction" type="button" hidden></button></div>
 
   <footer class="foot">
-    LambdaGrader · runs entirely in your browser <span id="repoLink"></span>
+    LambdaGrader runs in your browser and works offline <span id="repoLink"></span>
   </footer>
 
   <script src="vendor/pdf.min.js"></script>
@@ -358,6 +418,8 @@ ABCDA DCBAB     or just letters in order;
   <script src="js/logo.js"></script>
   <script src="js/sheet.js"></script>
   <script src="js/store.js"></script>
+  <script src="js/scanstore.js"></script>
+  <script src="js/backup.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
