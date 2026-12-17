@@ -149,9 +149,12 @@
     function byHand(r, among, failed) {
       if (!data.settings.handwriting || !r.hw || !among.length) return failed;
       const m = window.Handwriting.match(r.hw, among);
-      if (m.student) return { student: m.student, how: 'handwritten name' };
-      const guesses = m.ranked.map((x) => x.student);
-      return { issue: failed.issue + (r.hw.name ? `; handwriting “${r.hw.name}” is not a clear match` : ''), candidates: [...new Set([...failed.candidates, ...guesses])] };
+      if (!m.student) return failed;
+      if (m.confidence === 'high') return { student: m.student, how: 'handwritten name' };
+      // Take the nearest student anyway, flagged by how far off the handwriting is.
+      return { student: m.student, how: `handwritten name, ${m.confidence} confidence`, unsure: true,
+        issue: `${m.confidence} confidence handwriting match${r.hw.name ? ` (read “${r.hw.name}”)` : ''}; check the student`,
+        candidates: [...new Set([...m.ranked.map((x) => x.student), ...failed.candidates])] };
     }
   }
 
@@ -832,7 +835,7 @@
       const pending = rs.ids.map((id) => ex.results.find((x) => x.id === id)).filter(Boolean);
       old = (mNew.student && pending.find((p) => { const m = match(p); return m.student && m.student.key === mNew.student.key; })) || pending[0] || null;
       if (old) rs.ids = rs.ids.filter((id) => id !== old.id);
-    } else if (data.settings.replaceDuplicates && mNew.student && mNew.how !== 'picked by hand') {
+    } else if (data.settings.replaceDuplicates && mNew.student && !mNew.unsure && mNew.how !== 'picked by hand') {
       old = ex.results.find((p) => { const m = match(p); return m.student && m.student.key === mNew.student.key; }) || null;
     }
     if (!old) {

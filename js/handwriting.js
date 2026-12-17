@@ -15,9 +15,10 @@
   const PX = 8;                               // crop resolution, pixels per mm
   const NAME_BOX = [15, 150, 25, 36.3];       // x0, x1, y0, y1 in frame mm
   const ID_BOX = [18, 91, 37, 45.6];
-  // Assign only when the best student scores this well and leads the runner-up by this much.
-  // On a 290-sheet class these assigned ~89% of sheets with none wrong.
-  const MIN_SCORE = 0.6, MIN_LEAD = 0.15;
+  // How sure a match is. High: the best student scores this well and leads the runner-up by this
+  // much (on a 290-sheet class ~89% of sheets, none wrong). Medium: a fair score with some lead.
+  // Anything else is low. Every level still assigns the nearest student.
+  const HIGH = { score: 0.6, lead: 0.15 }, MEDIUM = { score: 0.5, lead: 0.05 };
 
   let loading = null;
 
@@ -149,15 +150,18 @@
   }
 
   /**
-   * The roster student the handwriting belongs to.
-   * @returns {{student:object|null, ranked:{student:object, score:number}[]}}  student only when confident
+   * The nearest roster student to the handwriting, and how sure that is.
+   * @returns {{student:object|null, confidence:'high'|'medium'|'low'|null, ranked:{student:object, score:number}[]}}
+   *          student is null only when nothing was read or the roster is empty
    */
   function match(hw, roster) {
-    if (!hw || (!hw.name && !hw.id)) return { student: null, ranked: [] };
+    if (!hw || (!hw.name && !hw.id) || !roster.length) return { student: null, confidence: null, ranked: [] };
     const ranked = roster.map((st) => ({ student: st, score: score(hw, st) })).sort((a, b) => b.score - a.score);
     const [best, next] = ranked;
-    const sure = best && best.score >= MIN_SCORE && best.score - (next ? next.score : 0) >= MIN_LEAD;
-    return { student: sure ? best.student : null, ranked: ranked.slice(0, 3).filter((x) => x.score >= 0.4) };
+    const lead = best.score - (next ? next.score : 0);
+    const confidence = best.score >= HIGH.score && lead >= HIGH.lead ? 'high'
+      : best.score >= MEDIUM.score && lead >= MEDIUM.lead ? 'medium' : 'low';
+    return { student: best.student, confidence, ranked: ranked.slice(0, 3) };
   }
 
   g.Handwriting = { load, read, match, score, cropLine };
