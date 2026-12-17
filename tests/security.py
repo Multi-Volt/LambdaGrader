@@ -21,8 +21,9 @@ def static_checks():
     check('index.html has a Content-Security-Policy', bool(csp))
     pol = dict((d.split()[0], d.split()[1:]) for d in csp.group(1).split(';') if d.strip()) if csp else {}
     check('CSP default-src is none', pol.get('default-src') == ["'none'"])
-    check('CSP scripts only from the site itself', pol.get('script-src') == ["'self'"])
-    check('CSP has no unsafe-inline or unsafe-eval', 'unsafe' not in csp.group(1))
+    # 'wasm-unsafe-eval' lets the page compile WebAssembly (the handwriting model); it does not allow eval.
+    check('CSP scripts only from the site itself', pol.get('script-src') == ["'self'", "'wasm-unsafe-eval'"])
+    check('CSP has no unsafe-inline or unsafe-eval', 'unsafe' not in csp.group(1).replace("'wasm-unsafe-eval'", ''))
     check('CSP connections stay on the site', set(pol.get('connect-src', [])) <= {"'self'", 'blob:'})
     check('CSP blocks form posts and base tag tricks', pol.get('form-action') == ["'none'"] and pol.get('base-uri') == ["'none'"])
     check('no referrer is sent', 'name="referrer" content="no-referrer"' in html)
@@ -33,6 +34,8 @@ def static_checks():
         check(f'js/{f} has no eval, new Function or string timers',
               not re.search(r'\beval\s*\(|new\s+Function\s*\(|setTimeout\s*\(\s*[\'"`]|document\.write', code))
         check(f'js/{f} makes no network calls', not re.search(r'\bfetch\s*\(|XMLHttpRequest|WebSocket|sendBeacon|EventSource', code))
+    hw_js = open(os.path.join(SITE, 'js', 'handwriting.js')).read()
+    check('handwriting model loads only from this site', 'env.allowRemoteModels = false' in hw_js and "new URL('vendor/', document.baseURI)" in hw_js)
     app_js = open(os.path.join(SITE, 'js', 'app.js')).read()
     check('pdf.js runs with font eval and XFA off', 'isEvalSupported: false' in app_js and 'enableXfa: false' in app_js)
     links = re.findall(r'<a [^>]*href="https?://[^"]+"[^>]*>', html)

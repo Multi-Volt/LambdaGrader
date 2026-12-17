@@ -15,7 +15,7 @@
 
   function defaultSettings() {
     // keepScans: 'stored' keeps scan images in IndexedDB until deleted, 'session' only until the tab closes.
-    return { keepScans: 'stored', replaceDuplicates: false };
+    return { keepScans: 'stored', replaceDuplicates: false, handwriting: false };
   }
 
   function newExam(title) {
@@ -99,6 +99,8 @@
       threshold: num(r.threshold, 0, 1, 0.45),
       scannedAt: isoDate(r.scannedAt),
     };
+    if (r.hw && typeof r.hw === 'object') out.hw = { name: str(r.hw.name, 120), id: str(r.hw.id, 120) };
+    if (typeof r.pageHash === 'string' && /^[0-9a-f]{32}$/.test(r.pageHash)) out.pageHash = r.pageHash;
     if (r.edited) out.edited = true;
     if (r.idEdited) out.idEdited = true;
     if (r.manual && Number.isInteger(r.studentKey)) { out.manual = true; out.studentKey = r.studentKey; }
@@ -157,6 +159,7 @@
       settings: Object.assign(defaultSettings(), {
         keepScans: d.settings && d.settings.keepScans === 'session' ? 'session' : 'stored',
         replaceDuplicates: !!(d.settings && d.settings.replaceDuplicates),
+        handwriting: !!(d.settings && d.settings.handwriting),
       }),
     };
     if (!out.exams.length) out.exams.push(newExam());

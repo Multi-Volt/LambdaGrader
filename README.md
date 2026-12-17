@@ -202,7 +202,8 @@ review below lists what could go wrong and what stops it.
 | S5 | A student name runs as a formula when a CSV opens in Excel or Sheets (CSV injection) | Text cells that start with `=`, `+`, `-`, `@`, tab or carriage return get a leading apostrophe. Numbers are left alone. | `unit.js` and `security.py` |
 | S6 | A backup file is lost or shared | Backups can be locked with a passphrase: AES-256-GCM with a key from PBKDF2-SHA-256 at 600,000 rounds, a random salt and a random IV for each file. A wrong passphrase or a changed file is rejected. | `unit.js`: round trip, wrong passphrase, tampering, no names in the file. `security.py`: the same through the UI. |
 | S7 | Another site shows the app in a frame and tricks clicks (clickjacking) | The app refuses to run inside a frame. A meta tag cannot set `frame-ancestors`, and GitHub Pages cannot send headers, so this is done in code. | `security.py` |
-| S8 | A changed copy of a bundled library | `vendor/SHA256SUMS` lists the hash of each library. `vendor/SOURCES` lists where each came from. CI checks that each file is byte-identical to its npm release. | `security.py` with `VERIFY_UPSTREAM=1` |
+| S8 | A changed copy of a bundled library | `vendor/SHA256SUMS` lists the hash of each library and model file. `vendor/SOURCES` lists where each came from (npm, and the Hugging Face model at a fixed revision). CI checks that each file is byte-identical to its release. | `security.py` with `VERIFY_UPSTREAM=1` |
+| S15 | Handwritten names sent away to be read | The optional handwriting reader (off by default) runs a vendored TrOCR model with ONNX Runtime in the page. Remote models are turned off and the CSP still allows connections only to the app itself. The CSP adds `'wasm-unsafe-eval'`, which lets the page compile WebAssembly but still forbids `eval` and `new Function`. | `security.py`: CSP rules, eval still blocked, model path is local. |
 | S9 | Known flaws in bundled libraries | jsPDF was upgraded from 2.5.1, which has published advisories, to 4.2.1, the current release. pdf.js stays on 3.11.174, see S4 and the residual risks. | `security.py`, `e2e.py` |
 | S10 | Someone else on the same computer reads student data | Data stays in this browser profile. Scan images can be kept for the session only. **Erase everything** removes all data and images. | `security.py`: erase leaves no roster and no images. |
 | S11 | The address of a page leaks to other sites | `Referrer-Policy: no-referrer`. The one outside link opens with `noopener noreferrer`. | `security.py` |
@@ -311,12 +312,14 @@ css/style.css
 js/layout.js        sheet geometry and layout codes
 js/sheet.js         bubble sheet PDF generator (jsPDF)
 js/omr.js           image processing and mark reading
+js/handwriting.js   optional handwritten-name reading and roster matching (runs locally)
 js/grading.js       answer key parser, scoring, CSV
 js/store.js         saved data: validation, versions and migrations
 js/scanstore.js     scan images in IndexedDB
 js/backup.js        backup files, optional AES-256-GCM encryption
 js/app.js           user interface
-vendor/             pdf.js 3.11.174 and jsPDF 4.2.1, unmodified, with SHA256SUMS and SOURCES
+vendor/             pdf.js 3.11.174, jsPDF 4.2.1, transformers.js 3.8.1 and the TrOCR-small handwriting model,
+                    unmodified, with SHA256SUMS and SOURCES
 tests/              unit, security and end-to-end tests
 ```
 

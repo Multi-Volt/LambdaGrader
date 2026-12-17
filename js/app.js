@@ -138,13 +138,21 @@
         // Only trust the code if it agrees with the pre-filled number (guards against a re-created roster).
         if (st && (!num || S.idParts(st).num === num)) return { student: st, how: 'sheet code' };
       }
-      if (!num) return { issue: data.roster.length ? 'no name.# number bubbled' : '', candidates: [] };
-      if (num.includes('?')) return { issue: 'name.# number unclear', candidates: [] };
+      if (!num) return byHand(r, data.roster, { issue: data.roster.length ? 'no name.# number bubbled' : '', candidates: [] });
+      if (num.includes('?')) return byHand(r, data.roster, { issue: 'name.# number unclear', candidates: [] });
       const cands = byNum.get(num) || [];
-      if (!cands.length) return { issue: data.roster.length ? `.${num} is not in the roster` : '', candidates: [] };
+      if (!cands.length) return byHand(r, data.roster, { issue: data.roster.length ? `.${num} is not in the roster` : '', candidates: [] });
       if (cands.length === 1) return { student: cands[0], how: 'name.#' };
-      return { issue: `could be ${cands.map((st) => st.id || st.name).join(' or ')}`, candidates: cands };
+      return byHand(r, cands, { issue: `could be ${cands.map((st) => st.id || st.name).join(' or ')}`, candidates: cands });
     };
+    /** Falls back to the handwritten name, when that option is on and it was read. */
+    function byHand(r, among, failed) {
+      if (!data.settings.handwriting || !r.hw || !among.length) return failed;
+      const m = window.Handwriting.match(r.hw, among);
+      if (m.student) return { student: m.student, how: 'handwritten name' };
+      const guesses = m.ranked.map((x) => x.student);
+      return { issue: failed.issue + (r.hw.name ? `; handwriting “${r.hw.name}” is not a clear match` : ''), candidates: [...new Set([...failed.candidates, ...guesses])] };
+    }
   }
 
   function readIdLabel(r) {
@@ -754,6 +762,16 @@
     return out;
   }
 
+  /** Fingerprint of a page's pixels, so scanning the same page again finds its sheet whatever the file is called. */
+  async function pageHash(pixels) {
+    try {
+      const d = new Uint8Array(await crypto.subtle.digest('SHA-256', pixels));
+      return [...d.slice(0, 16)].map((b) => b.toString(16).padStart(2, '0')).join('');
+    } catch {
+      return '';
+    }
+  }
+
   async function gradeCanvas(canvas, source, ex) {
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     const gray = window.OMR.toGray(ctx.getImageData(0, 0, canvas.width, canvas.height));
@@ -773,6 +791,17 @@
       flags: it.flags.filter((f) => f.q <= ex.numQuestions), warnings, threshold: Math.round(T * 100) / 100,
       scannedAt: new Date().toISOString(),
     };
+    const hash = await pageHash(gray.data);
+    if (hash) result.pageHash = hash;
+    // Handwriting only for sheets nothing else matches: it is the slow part.
+    if (data.settings.handwriting && data.roster.length && !buildMatcher()(result).student) {
+      try {
+        result.hw = await window.Handwriting.read(read.rotated ? window.OMR.rotate180(gray) : gray, read.H);
+      } catch (e) {
+        console.error(e);
+        result.warnings.push('Could not read the handwritten name: ' + e.message);
+      }
+    }
     const prev = await makePreview(canvas, read.rotated);
     keepImage(result.id, prev, read, ex.id);
     return result;
@@ -788,8 +817,18 @@
     const match = buildMatcher();
     const mNew = match(r);
     let old = null;
+    let sameSource = false;
     const rs = session.rescan && session.rescan.examId === ex.id ? session.rescan : null;
-    if (rs && rs.ids.length) {
+    // Scanning a page again refreshes the sheet already read from it.
+    const earlier = rs && rs.ids.length ? null : sameSheet(ex, r);
+    if (earlier && earlier.exam !== ex) {
+      dropImages([r.id]);
+      return { skipped: true, note: `skipped: this page is a sheet in “${earlier.exam.name}”; scan it there to refresh it` };
+    }
+    if (earlier) {
+      old = earlier.result;
+      sameSource = true;
+    } else if (rs && rs.ids.length) {
       const pending = rs.ids.map((id) => ex.results.find((x) => x.id === id)).filter(Boolean);
       old = (mNew.student && pending.find((p) => { const m = match(p); return m.student && m.student.key === mNew.student.key; })) || pending[0] || null;
       if (old) rs.ids = rs.ids.filter((id) => id !== old.id);
@@ -798,15 +837,45 @@
     }
     if (!old) {
       ex.results.push(r);
-      return '';
+      return { note: '' };
     }
     if (old.hand != null) r.hand = old.hand;
-    if (!mNew.student && old.manual) { r.manual = true; r.studentKey = old.studentKey; }
+    if (sameSource) {
+      // The same page again: keep everything decided by hand about it.
+      if (old.manual) { r.manual = true; r.studentKey = old.studentKey; }
+      if (old.idEdited) { r.num = old.num; r.idEdited = true; }
+      if (old.edited) { r.answers = old.answers.slice(); r.flags = old.flags.slice(); r.edited = true; }
+      if (old.hold) r.hold = old.hold;
+      if (!r.pageHash && old.pageHash) r.pageHash = old.pageHash;
+    } else if (!mNew.student && old.manual) { r.manual = true; r.studentKey = old.studentKey; }
     ex.results[ex.results.indexOf(old)] = r;
     ui.selected.delete(old.id);
     dropImages([old.id]);
     session.log = session.log.filter((l) => l.resultId !== old.id);
-    return `replaced ${old.source}`;
+    return { replaced: true, note: sameSource ? 'refreshed the earlier read of this page' : `replaced ${old.source}` };
+  }
+
+  /**
+   * The sheet read earlier from the same page, in this exam or another one, or null. Pages match by
+   * their pixel hash. Sheets read before hashes were kept fall back to the same file name and page,
+   * and since scanners reuse file names, only if the answers mostly agree.
+   */
+  function sameSheet(ex, r) {
+    const exams = [ex, ...data.exams.filter((x) => x !== ex)];
+    const find = (test) => {
+      for (const e of exams) {
+        const p = e.results.find((x) => x.id !== r.id && test(x));
+        if (p) return { exam: e, result: p };
+      }
+      return null;
+    };
+    const alike = (p) => {
+      let n = 0, same = 0;
+      p.answers.forEach((a, i) => { if (a) { n++; if (a === r.answers[i]) same++; } });
+      return !n || same >= n * 0.6;
+    };
+    return (r.pageHash && find((p) => p.pageHash === r.pageHash)) ||
+      find((p) => !p.pageHash && p.source === r.source && alike(p));
   }
 
   async function processFiles(files) {
@@ -816,7 +885,7 @@
     const prog = $('#scanProgress');
     const status = $('#scanStatus');
     prog.hidden = false;
-    let done = 0, total = 0, ok = 0, failed = 0, replaced = 0;
+    let done = 0, total = 0, ok = 0, failed = 0, replaced = 0, skipped = 0;
     const jobs = [];
     // Count pages first so the progress bar is honest.
     for (const f of files) {
@@ -842,10 +911,15 @@
         const canvas = await getCanvas();
         const r = await gradeCanvas(canvas, source, ex);
         if (exam() !== ex) throw new Error('The exam changed during scanning');
-        const note = placeResult(ex, r);
-        if (note) replaced++;
-        session.log.unshift({ source, resultId: r.id, note });
-        ok++;
+        const placed = placeResult(ex, r);
+        if (placed.replaced) replaced++;
+        if (placed.skipped) {
+          skipped++;
+          session.log.unshift({ source, note: placed.note });
+        } else {
+          session.log.unshift({ source, resultId: r.id, note: placed.note });
+          ok++;
+        }
         canvas.width = canvas.height = 0;
       } catch (e) {
         console.error(e);
@@ -876,7 +950,7 @@
     endRescan();
     save(true);
     prog.hidden = true;
-    status.textContent = `Done. Read ${plural(ok, 'sheet')}${replaced ? `, replaced ${replaced}` : ''}${failed ? `, ${failed} failed` : ''}.` +
+    status.textContent = `Done. Read ${plural(ok, 'sheet')}${replaced ? `, replaced ${replaced}` : ''}${skipped ? `, skipped ${skipped} that belong to another exam` : ''}${failed ? `, ${failed} failed` : ''}.` +
       (left ? ` ${plural(left, 'chosen sheet')} had no new page and ${left === 1 ? 'was' : 'were'} kept.` : '');
     renderScan();
     toast(status.textContent, failed ? 'error' : 'ok');
@@ -893,6 +967,24 @@
   window.addEventListener('dragover', (e) => e.preventDefault());
   window.addEventListener('drop', (e) => e.preventDefault());
   $('#replaceDup').addEventListener('change', (e) => { data.settings.replaceDuplicates = e.target.checked; save(); });
+  $('#handwriting').addEventListener('change', async (e) => {
+    data.settings.handwriting = e.target.checked;
+    save();
+    renderScan();
+    if (!e.target.checked) return;
+    const status = $('#scanStatus');
+    status.textContent = 'Loading the handwriting model…';
+    try {
+      await window.Handwriting.load();
+      status.textContent = 'Handwriting model ready. Sheets with no usable name.# will be matched by the written name.';
+    } catch (err) {
+      console.error(err);
+      data.settings.handwriting = e.target.checked = false;
+      save();
+      status.textContent = '';
+      toast('Could not load the handwriting model: ' + err.message, 'error');
+    }
+  });
 
   /** Rescan: the next scanned pages replace these sheets. Opens the file chooser right away. */
   function startRescan(ids) {
@@ -948,9 +1040,11 @@
   function renderScan() {
     renderRescanBar();
     $('#replaceDup').checked = !!data.settings.replaceDuplicates;
+    $('#handwriting').checked = !!data.settings.handwriting;
     const idx = new Map(annotateResults().map((a) => [a.r.id, a]));
     $('#scanTable tbody').innerHTML = session.log.map((l) => {
       if (l.error) return `<tr class="bad"><td>${esc(l.source)}</td><td colspan="3"></td><td><span class="dot bad"></span>${esc(l.error)}</td><td></td></tr>`;
+      if (!l.resultId) return `<tr><td>${esc(l.source)}</td><td colspan="3"></td><td><span class="dot check"></span>${esc(l.note)}</td><td></td></tr>`;
       const a = idx.get(l.resultId);
       if (!a) return '';
       const st = [l.note, statusText(a)].filter(Boolean).join('; ');
@@ -1349,6 +1443,7 @@
     $('#rvName').textContent = student
       ? `${student.name}${student.id ? ` (${student.id})` : ''}${student.section ? ', ' + student.section : ''}. Matched by ${a.how}.`
       : (a.issues[0] || 'No student matched') + '. Search for the student below.';
+    if (r.hw && (r.hw.name || r.hw.id)) $('#rvName').textContent += ` Handwriting read as “${[r.hw.name, r.hw.id].filter(Boolean).join(' / ')}”.`;
     $('#rvName').className = 'rv-name ' + (student ? '' : 'bad');
     $('#rvScore').textContent = `Score ${fmtPts(sc.score)} of ${fmtPts(sc.possible)}, ${pct(sc.percent)}%` + (ex.handPoints > 0 || r.hand != null ? `. Bubbles ${fmtPts(sc.mc)}, written ${r.hand != null ? fmtPts(r.hand) : 'not entered'}.` : '');
     $('#rvHandWrap').hidden = !(ex.handPoints > 0 || r.hand != null);

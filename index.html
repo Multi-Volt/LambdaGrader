@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy"
-        content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; worker-src 'self' blob:; frame-src blob:; object-src blob:; connect-src 'self' blob:; font-src 'self'; form-action 'none'; base-uri 'none'">
+        content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; worker-src 'self' blob:; frame-src blob:; object-src blob:; connect-src 'self' blob:; font-src 'self'; form-action 'none'; base-uri 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="light dark">
   <title>LambdaGrader</title>
@@ -263,7 +263,7 @@ ABCDA DCBAB     or just letters in order
         <label id="dropZone" class="drop">
           <input id="scanFiles" type="file" accept="application/pdf,image/*" multiple hidden>
           <strong>Drop scanned PDFs or photos here</strong>
-          <span>or click to choose files. Each page of a PDF is read as one sheet.</span>
+          <span>or click to choose files. Each page of a PDF is read as one sheet. Scanning the same pages again, under any file name, refreshes those sheets and keeps their students and hand edits.</span>
         </label>
         <div class="row scan-opts">
           <label>Mark sensitivity
@@ -275,6 +275,7 @@ ABCDA DCBAB     or just letters in order
             </select>
           </label>
           <label class="check"><input id="replaceDup" type="checkbox"> When a new sheet matches a student who already has one, replace the older sheet</label>
+          <label class="check"><input id="handwriting" type="checkbox"> Read handwritten names to match sheets with no usable name.# (runs on this computer; loads a 63 MB model the first time, about 1 s per sheet)</label>
         </div>
         <progress id="scanProgress" max="1" value="0" hidden></progress>
         <p id="scanStatus" class="hint" role="status"></p>
@@ -415,6 +416,7 @@ ABCDA DCBAB     or just letters in order
   <script src="js/layout.js"></script>
   <script src="js/grading.js"></script>
   <script src="js/omr.js"></script>
+  <script src="js/handwriting.js"></script>
   <script src="js/logo.js"></script>
   <script src="js/sheet.js"></script>
   <script src="js/store.js"></script>
