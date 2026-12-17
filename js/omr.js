@@ -545,15 +545,45 @@
       r.legacy = true;
     };
 
-    let r = attempt(gray, false);
-    if (!r || !r.v2) {
+    // How well the bubbles of the decoded (or else the exam's) layout sit on printed outlines.
+    const bubbleFit = (x) => {
+      if (x.fit !== undefined) return x.fit;
+      const span = Math.max(40, x.white - x.black) * 0.5;
+      let best = 0;
+      for (const cfg of [x.cfg, fallbackCfg]) {
+        if (!cfg) continue;
+        for (const grid of [null, gridHint]) {
+          const sc = gridScore(x.img, x.H, L.build(cfg, grid), span, 40);
+          if (sc > best) { best = sc; x.fitCfg = cfg; }
+        }
+      }
+      return (x.fit = best);
+    };
+
+    // An upside-down sheet's student strip, slid along by the warp search, can come close enough to
+    // some layout word to pass. So unless the first read is clean, read the other way up as well
+    // and keep the cleaner of the two.
+    const clean = (x) => x && x.v2 && x.v2.cost <= 0.04 * x.v2.nvalid && x.v2.margin >= 3;
+    const perBit = (x) => x.v2.cost / x.v2.nvalid;
+    const r1 = attempt(gray, false);
+    let r = r1;
+    if (!clean(r)) {
       const r2 = attempt(rotate180(gray), true);
-      if (r2 && r2.v2) r = r2;
-      else {
+      if (r2 && r2.v2) {
+        if (!r || !r.v2 || perBit(r2) < perBit(r)) r = r2;
+      } else if (!r || !r.v2) {
         if (r) legacy(r);
         if (r2) legacy(r2);
         if (!r || r.upright <= 0 || !r.cfg) {
           if (r2 && (!r || r2.upright > r.upright || (r2.upright === r.upright && !r.cfg && r2.cfg))) r = r2;
+        }
+        // The old code can pass its parity check by chance, e.g. an upside-down sheet's student
+        // strip read as a layout code. Let the printed bubble outlines say which way up it is.
+        if (r1 && r2) {
+          const other = r === r2 ? r1 : r2;
+          if (bubbleFit(other) >= GRID_ACCEPT && bubbleFit(other) > bubbleFit(r) + 0.15) r = other;
+          // A chance decode that the bubbles disagree with is no layout code at all.
+          if (r.cfg && r.fitCfg === fallbackCfg && r.fit >= GRID_ACCEPT) r.cfg = null;
         }
       }
     }
